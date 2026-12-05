@@ -2,22 +2,8 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
-import {IERC1271} from "@openzeppelin/contracts/interfaces/IERC1271.sol";
-import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import {ITUSD8} from "../../src/ITUSD8.sol";
-
-/// @dev A minimal smart-account payer: valid if its single owner signed the hash.
-contract OwnerWallet is IERC1271 {
-    address public immutable owner;
-
-    constructor(address o) {
-        owner = o;
-    }
-
-    function isValidSignature(bytes32 h, bytes calldata sig) external view returns (bytes4) {
-        return ECDSA.recover(h, sig) == owner ? IERC1271.isValidSignature.selector : bytes4(0xffffffff);
-    }
-}
+import {OwnerWallet} from "../helpers/OwnerWallet.sol";
 
 /// @notice Facts about the REAL tUSD8 that Chequebook relies on. These run on a fork of Aevum testnet,
 ///         so they check the deployed token, not our memory of FiatToken.
