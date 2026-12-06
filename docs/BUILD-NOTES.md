@@ -117,4 +117,4 @@ Limits are kept in process memory, which suits a single `next start` server.
 - **The vendor's replay guard is in memory.** On restart, the on-chain status check still stops a cashed cheque from being accepted, because it is no longer Open.
 - **Partial amounts in the web UI.** The `/c` page always cashes the full value. Partial cashing is used by agents through `makeCashBundle`.
 - **Telegram sees the full link.** "Share on Telegram" passes the whole link, fragment included, to t.me. That's inherent to sharing a link through Telegram: the fragment stays hidden from servers that *load* the page, but not from the app you paste or share it into.
-- **Next.js upgrade recommended.** `next build` / `next dev` report that Next.js 16.4.3 has a known security advisory and recommend upgrading. No upgrade was done here. `next dev` may also stop once to show that notice, so `tools/e2e-fork.sh` allows one restart.
+- **Next.js** was upgraded to 16.4.6, which fixes the advisories reported for 16.4.3. `tools/e2e-fork.sh` still allows one dev-server restart.

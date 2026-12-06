@@ -1,6 +1,6 @@
 # Third-party notices
 
-Aevum Starter Kit is MIT licensed (see [LICENSE](LICENSE)). It builds on the open-source projects below.
+Chequebook is MIT licensed (see [LICENSE](LICENSE)) and starts from the [Aevum Starter Kit](https://github.com/qday-io/aevum-starter-kit) (MIT, PQA Labs). It builds on the open-source projects below.
 None of their code is copied into this repository: the Solidity libraries are git submodules that keep
 their own LICENSE files, and the JavaScript packages are installed from npm.
 
@@ -15,7 +15,8 @@ their own LICENSE files, and the JavaScript packages are installed from npm.
 
 | Package | Version | License | Used in |
 |---|---|---|---|
-| next | 16.4.3 | MIT | web |
+| next | 16.4.6 | MIT | web |
+| qrcode-generator | 1.4.4 | MIT | web |
 | react, react-dom | 19.2.0 | MIT | web |
 | @rainbow-me/rainbowkit | 2.2.11 | MIT | web |
 | wagmi | 2.19.5 | MIT | web |
