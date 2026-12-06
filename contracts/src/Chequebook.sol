@@ -31,6 +31,7 @@ contract Chequebook is EIP712 {
         address claimer; // one-time link key (bearer) or the payee's address (named)
         bytes32 bookId; // revocation group; a lone cheque gets its own random id
         bytes32 memoHash; // keccak256 of the memo text, so the memo can't be swapped
+        bytes32 salt; // 32 random bytes, so two otherwise identical cheques never share a nonce
     }
 
     enum Status {
@@ -39,10 +40,18 @@ contract Chequebook is EIP712 {
         Revoked, // its book was revoked by the payer
         Cancelled, // the payer cancelled the authorization directly on the token
         Expired,
-        NotYetValid
+        NotYetValid,
+        Invalid // zero claimer or zero value: can never be cashed
     }
 
-    bytes32 public constant CASH_TYPEHASH = keccak256("Cash(bytes32 nonce,address recipient,uint256 amount)");
+    bytes32 public constant CHEQUE_TYPEHASH = keccak256(
+        "Cheque(address from,uint256 value,uint256 validAfter,uint256 validBefore,address claimer,bytes32 bookId,bytes32 memoHash,bytes32 salt)"
+    );
+    bytes32 public constant CASH_TYPEHASH =
+        keccak256("Cash(bytes32 cheque,address recipient,uint256 amount,uint256 deadline)");
+    bytes32 private constant RECEIVE_TYPEHASH = keccak256(
+        "ReceiveWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)"
+    );
     bytes32 public constant REVOKE_TYPEHASH = keccak256("RevokeBook(address payer,bytes32 bookId)");
 
     ITUSD8 public immutable token;
@@ -68,20 +77,45 @@ contract Chequebook is EIP712 {
     error BookIsRevoked();
     error BadClaimSignature();
     error BadRevokeSignature();
+    error ClaimExpired();
 
     constructor(ITUSD8 token_) EIP712("Chequebook", "1") {
         token = token_;
     }
 
-    /// @notice The EIP-3009 nonce the payer signs. It commits to the claim key, the book and the memo.
+    /// @notice The EIP-3009 nonce the payer signs: a hash of every field of the cheque, so it identifies exactly
+    ///         one cheque (payer, value, validity, claim key, book, memo and a random salt).
     function nonceOf(Cheque calldata c) public pure returns (bytes32) {
-        return keccak256(abi.encode(c.claimer, c.bookId, c.memoHash));
+        return keccak256(
+            abi.encode(
+                CHEQUE_TYPEHASH, c.from, c.value, c.validAfter, c.validBefore, c.claimer, c.bookId, c.memoHash, c.salt
+            )
+        );
     }
 
-    /// @notice What the claim key signs to cash a cheque: pay `amount` of cheque `nonce` to `recipient`.
-    ///         Bound to this contract and chain through the EIP-712 domain.
-    function cashDigest(bytes32 nonce, address recipient, uint256 amount) public view returns (bytes32) {
-        return _hashTypedDataV4(keccak256(abi.encode(CASH_TYPEHASH, nonce, recipient, amount)));
+    /// @notice What the claim key signs to cash a cheque: pay `amount` of cheque `nonce` to `recipient`, valid until
+    ///         `deadline`. Bound to this contract and chain through the EIP-712 domain, and to one cheque by its nonce.
+    function cashDigest(bytes32 nonce, address recipient, uint256 amount, uint256 deadline)
+        public
+        view
+        returns (bytes32)
+    {
+        return _hashTypedDataV4(keccak256(abi.encode(CASH_TYPEHASH, nonce, recipient, amount, deadline)));
+    }
+
+    /// @notice Whether `payerSig` is the payer's valid EIP-3009 authorization for this cheque. Apps should check this
+    ///         before showing a cheque as open: `status()` alone can't tell a forged link from a real one.
+    function payerSigValid(Cheque calldata c, bytes calldata payerSig) public view returns (bool) {
+        bytes32 digest = keccak256(
+            abi.encodePacked(
+                "\x19\x01",
+                token.DOMAIN_SEPARATOR(),
+                keccak256(
+                    abi.encode(RECEIVE_TYPEHASH, c.from, address(this), c.value, c.validAfter, c.validBefore, nonceOf(c))
+                )
+            )
+        );
+        return SignatureChecker.isValidSignatureNow(c.from, digest, payerSig);
     }
 
     function revokeDigest(address payer, bytes32 bookId) public view returns (bytes32) {
@@ -92,21 +126,24 @@ contract Chequebook is EIP712 {
     ///         recipient the claim key signed for.
     /// @param payerSig the payer's EIP-3009 ReceiveWithAuthorization signature (65 bytes, or ERC-1271 data)
     /// @param amount   how much to pay `recipient` (1..value); the rest returns to the payer
-    /// @param claimSig the claim key's signature over cashDigest(nonce, recipient, amount)
+    /// @param deadline the claim signature is void after this time (apps use a few minutes)
+    /// @param claimSig the claim key's signature over cashDigest(nonce, recipient, amount, deadline)
     function cash(
         Cheque calldata c,
         bytes calldata payerSig,
         address recipient,
         uint256 amount,
+        uint256 deadline,
         bytes calldata claimSig
     ) external {
+        if (block.timestamp > deadline) revert ClaimExpired();
         if (recipient == address(0) || recipient == address(this)) revert BadRecipient();
         if (amount == 0 || amount > c.value) revert BadAmount();
         if (c.claimer == address(0)) revert BadClaimer();
         if (revoked[c.from][c.bookId]) revert BookIsRevoked();
 
         bytes32 nonce = nonceOf(c);
-        if (!SignatureChecker.isValidSignatureNow(c.claimer, cashDigest(nonce, recipient, amount), claimSig)) {
+        if (!SignatureChecker.isValidSignatureNow(c.claimer, cashDigest(nonce, recipient, amount, deadline), claimSig)) {
             revert BadClaimSignature();
         }
 
@@ -143,10 +180,13 @@ contract Chequebook is EIP712 {
         }
     }
 
-    /// @notice A cheque's state, and whether the payer's balance currently covers it.
+    /// @notice A cheque's state, and whether the payer's balance covers it right now ("currently fundable", not a
+    ///         guarantee: the payer can spend the money or cancel before the cheque is cashed). This does not check
+    ///         the payer's signature; use payerSigValid() for that.
     function status(Cheque calldata c) external view returns (Status s, bool covered) {
         bytes32 nonce = nonceOf(c);
         covered = token.balanceOf(c.from) >= c.value;
+        if (c.claimer == address(0) || c.value == 0) return (Status.Invalid, covered);
         if (cashedTo[c.from][nonce] != address(0)) return (Status.Cashed, covered);
         if (token.authorizationState(c.from, nonce)) return (Status.Cancelled, covered);
         if (revoked[c.from][c.bookId]) return (Status.Revoked, covered);
