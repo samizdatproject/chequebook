@@ -102,7 +102,7 @@ export default function AgentsPage() {
           <h1>Give an agent a budget, not your key</h1>
           <p className="lede">
             Sign a small book of capped cheques and hand the file to your agent. It pays sellers by cashing a cheque for the exact price; the rest
-            goes back to you in the same transaction.
+            goes back to you in the same transaction. Your wallet asks for one signature per cheque (up to 10).
           </p>
         </div>
       </div>

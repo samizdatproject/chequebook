@@ -27,7 +27,7 @@ export const STATUS_HELP: Record<Shown, string> = {
   Loading: "Reading the cheque from the chain…",
   Open: "Ready to cash. The payer's balance covers it right now, but the money stays in their wallet until it's cashed, so this isn't a guarantee.",
   NotCovered: "Not covered: the payer's balance is too low right now. It can still be cashed later if they top up before it expires.",
-  Cashed: "This cheque has been cashed.",
+  Cashed: "Paid out on chain. Details below.",
   Revoked: "The payer cancelled this cheque before it was cashed. It can't be cashed.",
   Cancelled: "The payer cancelled this cheque directly on the token. It can't be cashed.",
   Expired: "This cheque expired before it was cashed. Nothing was paid.",
