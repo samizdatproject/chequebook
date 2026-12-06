@@ -1,4 +1,4 @@
-# Aevum Starter Kit. Run `make help` for the list.
+# Chequebook (built on the Aevum Starter Kit). Run `make help` for the list.
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
@@ -17,10 +17,10 @@ AMOUNT      ?= 100
 # `make fork` runs under its own chain ID so wallets and signatures never mix it up with the real testnet.
 FORK_CHAIN  := 440050
 
-.PHONY: help install build test test-fork check anvil fork deploy-fork deploy-aevum deal dev
+.PHONY: help install build test test-fork test-unit check e2e anvil fork deploy-fork deploy-aevum deal dev
 
 help: ## Show this list
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36mmake %-14s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36mmake %-14s\033[0m %s\n", $$1, $$2}'
 
 install: ## Fetch Solidity libs and JS packages
 	git submodule update --init --recursive
@@ -36,8 +36,15 @@ test: ## All contract tests run on a local fork of Aevum (they use the real tUSD
 test-fork: ## Tests against the real tUSD8 on a local fork of Aevum (no funds needed)
 	cd contracts && forge test --match-path 'test/fork/*' --fork-url $(AEVUM_RPC) -vv
 
-check: build test-fork ## Everything CI runs
+test-unit: ## Unit tests for the shared cheque module (nonce, typed data, links)
+	pnpm --filter @aevum-kit/aevum test
+
+check: build test-fork ## Everything CI runs: contracts, Shanghai check, fork tests, typecheck, unit tests
 	pnpm -r typecheck
+	$(MAKE) test-unit
+
+e2e: ## End-to-end on a local fork: deploy, web relayer, cash/partial/named/revoke, agent buys from vendor
+	FORK_PORT=$(FORK_PORT) ./tools/e2e-fork.sh
 
 anvil: ## Empty local chain (31337) with Aevum's EVM rules
 	anvil --hardfork shanghai

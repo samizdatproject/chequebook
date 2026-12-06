@@ -15,3 +15,5 @@ contracts/cache/
 contracts/broadcast/
 
 .DS_Store
+chequebook.json
+chequebook.json.spent.json

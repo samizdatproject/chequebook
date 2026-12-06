@@ -6,8 +6,10 @@
   "type": "module",
   "scripts": {
     "check-setup": "tsx --env-file-if-exists=.env src/check-setup.ts",
-    "pay-gasless": "tsx --env-file-if-exists=.env src/pay-gasless.ts",
-    "read-payments": "tsx --env-file-if-exists=.env src/read-payments.ts",
+    "vendor": "tsx --env-file-if-exists=.env src/vendor.ts",
+    "agent": "tsx --env-file-if-exists=.env src/agent.ts",
+    "owner-make-book": "tsx --env-file-if-exists=.env src/owner-make-book.ts",
+    "e2e-fork": "tsx src/e2e-fork.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

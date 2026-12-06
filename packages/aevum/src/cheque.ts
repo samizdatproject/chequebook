@@ -389,3 +389,22 @@ export function parseChequebookFile(json: unknown): { file: ChequebookFile; cheq
   }
   return { file: f, cheques };
 }
+
+// ---------------------------------------------------------------- cash bundles (machine payments)
+
+/** Everything needed to cash a cheque for one recipient and amount: the body of POST /api/cash (plus chainId). */
+export interface CashBundle {
+  cheque: WireCheque;
+  payerSig: Hex;
+  recipient: Address;
+  amount: string;
+  deadline: string;
+  claimSig: Hex;
+}
+
+/** Signs a cash bundle with a bearer cheque's link key. The key itself is not part of the bundle. */
+export async function makeCashBundle(link: ChequeLink, recipient: Address, amount: bigint, deadline = claimDeadline()): Promise<CashBundle> {
+  if (!link.key) throw new ChequeLinkError("Only bearer cheques can be signed with a link key.");
+  const claimSig = await signCashWithKey(link.key, link.chainId, link.book, link.cheque, recipient, amount, deadline);
+  return { cheque: chequeToWire(link.cheque), payerSig: link.payerSig, recipient, amount: amount.toString(), deadline: deadline.toString(), claimSig };
+}

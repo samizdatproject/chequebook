@@ -4,7 +4,7 @@ import { parseAbi, type Address } from "viem";
 export const TUSD8_ADDRESS: Address = "0x456569838f1d43009A91ebA4263147Afd7233483";
 export const TUSD8_DECIMALS = 6;
 
-/** EIP-712 domain of tUSD8.  */
+/** EIP-712 domain of tUSD8. */
 export function tusd8Domain(chainId: number, verifyingContract: Address) {
   return { name: "tUSD8", version: "2", chainId, verifyingContract } as const;
 }
