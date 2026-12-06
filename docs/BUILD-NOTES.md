@@ -61,7 +61,7 @@ You can also download a chequebook file from `/agents` and pass it to `agent`.
 | Command | What it runs | Result |
 | --- | --- | --- |
 | `make check` | `forge build`, Shanghai opcode check, 30 fork tests, `pnpm -r typecheck`, 12 unit tests | all pass |
-| `make e2e` | Starts or reuses a fork on `FORK_PORT` (8555), deploys a fresh Chequebook, starts `next dev` on `APP_PORT` (3100) with a throwaway relayer key, runs `examples/src/e2e-fork.ts`, then stops what it started | 44 checks pass |
+| `make e2e` | Starts or reuses a fork on `FORK_PORT` (8555), deploys a fresh Chequebook, starts `next dev` on `APP_PORT` (3100) with a throwaway relayer key, runs `examples/src/e2e-fork.ts`, then stops what it started | 46 checks pass |
 | `pnpm build` | `next build` | passes |
 
 The e2e checks cover:
@@ -69,8 +69,8 @@ The e2e checks cover:
 - Typed data against the contract's `nonceOf`, `cashDigest`, `revokeDigest` and the token's `DOMAIN_SEPARATOR`, and `payerSigValid`.
 - Bearer cash, the "already cashed" answer, and refusal of a different recipient.
 - Partial cash with a refund, a named cheque, and a gasless revoke followed by a failed cash.
-- A forged cheque, a below-minimum cheque, an expired claim and an unknown network.
-- The agent buying twice from the vendor and stopping when it runs out of cheques, its per-call cap, and the vendor refusing a wrong amount, a wrong recipient and a replayed bundle.
+- A forged cheque, a below-minimum cheque, an expired claim and an unknown network. Forged requests naming a payer can't block that payer's gasless revoke.
+- The agent buying twice from the vendor and stopping when it runs out of cheques, its per-call cap, the vendor refusing a wrong amount, a wrong recipient and a replayed bundle, and the vendor cashing with its own key (`VENDOR_PRIVATE_KEY`).
 
 `make e2e` raises `RELAYER_PER_IP_PER_MINUTE` to 120 for its dev server, because every request comes from one IP. The other rails are unchanged.
 
@@ -101,7 +101,7 @@ The e2e checks cover:
 4. Refuse claim deadlines that are past or more than 1 hour ahead.
 5. Before taking the lock, read `cashedTo`, `status()` and `payerSigValid()` and answer in plain words: already cashed, invalid, revoked, cancelled, expired, not yet valid, or not covered.
 6. Take an in-flight lock per (chain, payer, nonce).
-7. Apply rate limits per IP and per payer, and a daily cap.
+7. Apply rate limits per IP and per payer, and a daily cap. Per-payer budgets are separate for cash and revoke, and they are charged only after the payer's signature has proved valid, so forged requests can't block a payer's cancellation.
 8. Simulate with a gas cap, estimate, then send a legacy transaction.
 
 Limits are kept in process memory, which suits a single `next start` server.
@@ -109,10 +109,12 @@ Limits are kept in process memory, which suits a single `next start` server.
 ## Known gaps
 
 - **Wallet flows weren't clicked through in a browser with a real wallet extension.** The flows that need a wallet signature are `/write`, the Cancel button on `/mine`, signing on `/agents`, and the named-cheque cash on `/c`. The same contract and API paths are covered by `make e2e` with test keys. The wallet-free bearer cash on `/c` was clicked through in Chrome against the fork and worked: status went from Open to Cashed and the transaction showed.
-- **No phone-width check yet.** Desktop screenshots looked right. The layout is responsive by CSS but wasn't checked at phone width, because the browser window couldn't be resized in this session.
+- **Phone width was checked only in a 375px iframe in headless Chrome.** Landing, how-it-works and write looked right there, with no horizontal scroll. In that headless setup RainbowKit's Connect button stayed hidden (it waits for wagmi to finish reconnecting); in desktop Chrome it showed.
+- **No testnet deployment yet.** Nothing here is deployed to Aevum testnet, so there are no testnet transaction hashes; set NEXT_PUBLIC_CHEQUEBOOK_AEVUM after `make deploy-aevum`.
 - **Dust cheques can still cost the relayer gas.** There is no fixed price, so they can burn relayer gas within the per-IP, per-payer and daily caps. The minimum value (0.01 tUSD8) limits this but doesn't remove it.
 - **Rate limits and the in-flight lock are in memory.** On serverless hosts or with several instances, move them to a shared store.
 - **"Find the transaction" scans logs.** It searches newest first in 1,000-block chunks down to the deploy block (or the last 200k blocks if none is set). Without `NEXT_PUBLIC_DEPLOY_BLOCK_*`, older cashings may not be found. Cashings made in the same browser are remembered locally.
 - **The vendor's replay guard is in memory.** On restart, the on-chain status check still stops a cashed cheque from being accepted, because it is no longer Open.
 - **Partial amounts in the web UI.** The `/c` page always cashes the full value. Partial cashing is used by agents through `makeCashBundle`.
+- **Telegram sees the full link.** "Share on Telegram" passes the whole link, fragment included, to t.me. That's inherent to sharing a link through Telegram: the fragment stays hidden from servers that *load* the page, but not from the app you paste or share it into.
 - **Next.js upgrade recommended.** `next build` / `next dev` report that Next.js 16.4.3 has a known security advisory and recommend upgrading. No upgrade was done here. `next dev` may also stop once to show that notice, so `tools/e2e-fork.sh` allows one restart.

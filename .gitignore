@@ -15,5 +15,6 @@ contracts/cache/
 contracts/broadcast/
 
 .DS_Store
-chequebook.json
-chequebook.json.spent.json
+# chequebook files hold bearer claim keys
+chequebook*.json
+*.spent.json

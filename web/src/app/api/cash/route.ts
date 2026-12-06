@@ -57,7 +57,6 @@ export async function POST(req: Request) {
   if (cheque.validBefore > now + BigInt(MAX_CHEQUE_SECONDS)) return fail("This cheque lasts longer than 31 days. The relayer won't cash it.");
   if (dl < now) return fail("Your cashing signature timed out. Nothing was paid. Try again.");
   if (dl > now + MAX_DEADLINE_SECONDS) return fail("The cashing signature is valid for too long (max 1 hour). Sign again.");
-  if (limited(`payer:${cheque.from.toLowerCase()}`, PER_PAYER_PER_MINUTE)) return fail("Too many cheques from this payer right now. Wait a minute.", 429);
 
   const nonce = nonceOf(cheque);
   const { client, wallet } = clientsFor(net, account);
@@ -74,6 +73,8 @@ export async function POST(req: Request) {
       return fail("This cheque was already cashed to another address.", 409);
     }
     if (!sigOk) return fail("This cheque's signature is invalid. The link may have been altered or forged.");
+    // Charged only for genuine cheques, so forged requests naming a payer can't use up that payer's budget.
+    if (limited(`cash:${cheque.from.toLowerCase()}`, PER_PAYER_PER_MINUTE)) return fail("Too many cheques from this payer right now. Wait a minute.", 429);
     const status = CHEQUE_STATUS[statusIndex];
     const statusError = status && STATUS_ERRORS[status];
     if (statusError) return fail(statusError, 409);

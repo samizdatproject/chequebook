@@ -230,6 +230,13 @@ step("rails: forged cheque, too small, expired claim, wrong network");
   const f = await cashViaApi(forged, privateKeyToAccount(generatePrivateKey()).address, units("1"));
   ok(f.status === 400 && /invalid/i.test(String(f.data.error)), `forged cheque refused: "${f.data.error}"`);
 
+  // Forged requests naming the payer must not use up the payer's budget and block their cancellation.
+  for (let i = 0; i < 13; i++) await cashViaApi(forged, privateKeyToAccount(generatePrivateKey()).address, units("1"));
+  const victimBook = randomBookId();
+  const vsig = await privateKeyToAccount(payerKey).signTypedData(revokeTypedData(chain.id, BOOK, payer, victimBook));
+  const v = await post("/api/revoke", { chainId: chain.id, payer, bookId: victimBook, sig: vsig });
+  ok(v.status === 200 && (await mined(v.data.hash)), "after 13 forged cash requests naming the payer, their gasless revoke still works");
+
   const tiny = await writeCheque(payerKey, BigInt(relay.minValue) - 1n);
   const t = await cashViaApi(tiny, privateKeyToAccount(generatePrivateKey()).address, tiny.cheque.value);
   ok(t.status === 400 && /at least/i.test(String(t.data.error)), `below-minimum cheque refused: "${t.data.error}"`);
@@ -293,6 +300,21 @@ step("agent buys from a vendor with a chequebook");
       ok(g.status === 200 && gBody.txHash, `vendor delivers for a correct bundle (tx ${gBody.txHash})`);
       const replay = await fetch(`http://127.0.0.1:${port}/quote`, { method: "POST", body: JSON.stringify({ cashBundle: good }) });
       ok(replay.status !== 200, `replaying the same bundle delivers nothing (${replay.status})`);
+
+      // The vendor can also submit with its own key (and gas) instead of the relayer.
+      const vendorKey = generatePrivateKey();
+      const vendor2 = privateKeyToAccount(vendorKey).address;
+      await rpc("anvil_setBalance", [vendor2, toHex(10n ** 18n)]);
+      const direct = run("vendor.ts", { ...common, VENDOR_PRIVATE_KEY: vendorKey, PORT: "8792", PRICE: "0.25" });
+      try {
+        await waitFor("http://127.0.0.1:8792/health");
+        const extra2 = await writeCheque(ownerKey, units("1"));
+        const d = await fetch("http://127.0.0.1:8792/quote", { method: "POST", body: JSON.stringify({ cashBundle: await makeCashBundle(extra2, vendor2, units("0.25")) }) });
+        const dBody = (await d.json()) as { txHash?: string };
+        ok(d.status === 200 && dBody.txHash && (await balance(vendor2)) === units("0.25"), `vendor with its own key cashed and delivered (tx ${dBody.txHash})`);
+      } finally {
+        direct.child.kill();
+      }
     } finally {
       v.child.kill();
     }

@@ -31,7 +31,6 @@ export async function POST(req: Request) {
     return fail("Malformed cancel request.");
   }
   const from = getAddress(payer);
-  if (limited(`payer:${from.toLowerCase()}`, PER_PAYER_PER_MINUTE)) return fail("Too many requests from this payer. Wait a minute.", 429);
 
   const { client, wallet } = clientsFor(net, account);
   const base = { address: book, abi: chequebookAbi } as const;
@@ -50,6 +49,12 @@ export async function POST(req: Request) {
     }
     const call = { ...base, account, functionName: "revokeBookFor", args: [from, bookId, sig] } as const;
     await client.simulateContract({ ...call, gas: MAX_GAS });
+    // Charged only once the payer's signature has proved valid (the simulate checks it), and in its own bucket,
+    // so nobody can spend a payer's budget to block their cancellation.
+    if (limited(`revoke:${from.toLowerCase()}`, PER_PAYER_PER_MINUTE)) {
+      releaseInFlight(flightKey);
+      return fail("Too many cancellations from this payer. Wait a minute.", 429);
+    }
     const estimate = await client.estimateContractGas(call);
     if (estimate > MAX_GAS) {
       releaseInFlight(flightKey);

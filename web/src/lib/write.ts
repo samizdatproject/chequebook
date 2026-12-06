@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  encodeChequeLink, memoHashOf, newBearerKey, payerTypedData, randomSalt, type Cheque, type ChequeLink,
+  chequebookAbi, encodeChequeLink, memoHashOf, newBearerKey, payerTypedData, randomSalt, type Cheque, type ChequeLink,
 } from "@aevum-kit/aevum";
 import type { Address, Hex } from "viem";
 import type { Config } from "wagmi";
-import { signTypedData } from "wagmi/actions";
+import { readContract, signTypedData } from "wagmi/actions";
 
 export interface WriteInput {
   chainId: number;
@@ -33,6 +33,15 @@ export async function writeCheque(config: Config, input: WriteInput): Promise<{ 
     salt: randomSalt(),
   };
   const payerSig = await signTypedData(config, { account: input.from, ...payerTypedData(input.chainId, input.book, cheque) });
+  // Check the signature the way the cash page will, so a wallet quirk shows up here and not for the recipient.
+  const valid = await readContract(config, {
+    address: input.book,
+    abi: chequebookAbi,
+    functionName: "payerSigValid",
+    args: [cheque, payerSig],
+    chainId: input.chainId,
+  });
+  if (!valid) throw new Error("Your wallet returned a signature the Chequebook doesn't accept, so no cheque was made. Try another wallet.");
   const link: ChequeLink = { chainId: input.chainId, book: input.book, cheque, memo: input.memo, payerSig, key: bearer?.key };
   return { link, url: encodeChequeLink(window.location.origin, link) };
 }
