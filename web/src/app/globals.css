@@ -274,3 +274,68 @@ dl.faq dd { margin: 0; color: var(--text-2); line-height: 1.65; }
   content: ""; position: absolute; left: 0; top: 0.3em; width: 14px; height: 14px;
   border: 1.5px solid var(--text-faint); border-radius: 4px;
 }
+
+/* ---------- chequebook ---------- */
+main.shell.narrow { max-width: 760px; }
+.hero { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 8px; }
+.hero h1 { font-size: clamp(36px, 7vw, 56px); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.hero .actions { margin-top: 22px; }
+@media (max-width: 480px) { .hero .actions .btn { width: 100%; } }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.grid-3.tight .card { padding: 16px 18px; }
+.grid-3 .card .sub { margin-bottom: 0; }
+.step-num { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--eyebrow); margin-bottom: 6px; }
+.muted { color: var(--text-muted); }
+.optional { color: var(--text-faint); font-weight: 400; }
+.warn-text { color: #ffc08f; }
+
+.footer { border-top: 1px solid var(--line); margin-top: 24px; }
+.footer .shell { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding-top: 20px; padding-bottom: 28px; font-size: 13px; color: var(--text-faint); }
+
+.addr { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.copy-mini { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted); cursor: pointer; font-family: var(--font-body); }
+.copy-mini:hover { color: var(--text); }
+
+.badge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--surface-2); color: var(--text-muted); }
+.badge-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.badge.good { background: var(--good-chip); color: var(--good); }
+.badge.warn { background: var(--warn-chip); color: var(--warn); }
+.badge.bad { background: var(--bad-chip); color: var(--bad); }
+.badge.info { background: var(--accent-soft); color: var(--accent-text); }
+
+.card.cheque { display: flex; flex-direction: column; gap: 14px; background: linear-gradient(160deg, #171b26 0%, var(--surface) 60%); border-color: var(--line-strong); }
+.cheque-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.cheque-amount { font-family: var(--font-display); font-size: clamp(40px, 10vw, 60px); font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+.cheque-amount small { font-size: 0.4em; color: var(--text-muted); font-weight: 600; }
+.cheque-memo { font-size: 18px; color: var(--text-2); }
+.status-help { color: var(--text-2); }
+
+.field-group { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.label { font-weight: 600; font-size: 14px; padding: 0; }
+.hint { font-size: 13px; color: var(--text-muted); }
+textarea.field, input.field { font: inherit; font-family: var(--font-mono); font-size: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 10px 12px; min-height: 44px; width: 100%; }
+input.field:focus, textarea.field:focus { border-color: var(--accent); outline: none; }
+input.big-field { font-size: 24px; font-family: var(--font-display); font-weight: 600; }
+.link-box { resize: vertical; word-break: break-all; font-size: 12px !important; }
+.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 420px) { .seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.seg button { font: inherit; font-size: 14px; font-weight: 500; padding: 10px 6px; min-height: 44px; border-radius: 10px; border: 1.5px solid var(--line-strong); background: #17191e; color: var(--text-muted); cursor: pointer; }
+.seg button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+
+.card.share { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.qr { flex: 0 0 auto; border-radius: 10px; max-width: 100%; height: auto; }
+.gate { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; color: var(--text-2); }
+
+.cheque-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.cheque-row { display: flex; flex-direction: column; gap: 10px; }
+.cheque-row-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+.row-amount { font-family: var(--font-display); font-weight: 700; font-size: 20px; }
+.row-memo { color: var(--text-2); }
+.row-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-muted); align-items: center; }
+
+.diagram { width: 100%; height: auto; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+@media (max-width: 640px) {
+  .gh-link span { display: none; }
+  .card { padding: 18px; }
+}

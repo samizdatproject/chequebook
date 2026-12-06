@@ -4,7 +4,7 @@ import { parseAbi, type Address } from "viem";
 export const TUSD8_ADDRESS: Address = "0x456569838f1d43009A91ebA4263147Afd7233483";
 export const TUSD8_DECIMALS = 6;
 
-/** EIP-712 domain of tUSD8. MockUSD8 (local) uses the same name and version. */
+/** EIP-712 domain of tUSD8.  */
 export function tusd8Domain(chainId: number, verifyingContract: Address) {
   return { name: "tUSD8", version: "2", chainId, verifyingContract } as const;
 }
@@ -58,18 +58,3 @@ export const chequebookAbi = parseAbi([
 /** Chequebook.Status, in the contract's enum order. */
 export const CHEQUE_STATUS = ["Open", "Cashed", "Revoked", "Cancelled", "Expired", "NotYetValid", "Invalid"] as const;
 export type ChequeStatus = (typeof CHEQUE_STATUS)[number];
-
-/** ABI of contracts/src/Checkout.sol. */
-export const checkoutAbi = parseAbi([
-  "function token() view returns (address)",
-  "function merchant() view returns (address)",
-  "function pay(bytes32 orderId, uint256 amount)",
-  "function payWithAuthorization(bytes32 orderId, address from, uint256 amount, uint256 validAfter, uint256 validBefore, uint8 v, bytes32 r, bytes32 s)",
-  "function authorizationNonce(bytes32 orderId) view returns (bytes32)",
-  "function isPaid(bytes32 orderId) view returns (bool)",
-  "function paymentOf(bytes32 orderId) view returns ((address payer, uint64 paidAt, uint256 amount))",
-  "event Paid(bytes32 indexed orderId, address indexed payer, uint256 amount)",
-  "error AlreadyPaid(bytes32 orderId)",
-  "error ZeroAmount()",
-  "error ZeroAddress()",
-]);
