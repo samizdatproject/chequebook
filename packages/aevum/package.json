@@ -10,5 +10,15 @@
   },
   "peerDependencies": {
     "viem": "^2.57.0"
+  },
+  "scripts": {
+    "test": "tsx --test src/cheque.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "viem": "2.57.12"
   }
 }

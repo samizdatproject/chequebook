@@ -26,6 +26,39 @@ export const eip3009Abi = parseAbi([
   "function receiveWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)",
 ]);
 
+const CHEQUE = "(address from, uint256 value, uint256 validAfter, uint256 validBefore, address claimer, bytes32 bookId, bytes32 memoHash, bytes32 salt)";
+
+/** ABI of contracts/src/Chequebook.sol. `status` returns (Status, covered); Status order is CHEQUE_STATUS. */
+export const chequebookAbi = parseAbi([
+  "function token() view returns (address)",
+  "function CHEQUE_TYPEHASH() view returns (bytes32)",
+  "function CASH_TYPEHASH() view returns (bytes32)",
+  "function REVOKE_TYPEHASH() view returns (bytes32)",
+  "function revoked(address payer, bytes32 bookId) view returns (bool)",
+  "function cashedTo(address payer, bytes32 nonce) view returns (address)",
+  `function nonceOf(${CHEQUE} c) pure returns (bytes32)`,
+  "function cashDigest(bytes32 nonce, address recipient, uint256 amount, uint256 deadline) view returns (bytes32)",
+  "function revokeDigest(address payer, bytes32 bookId) view returns (bytes32)",
+  `function cash(${CHEQUE} c, bytes payerSig, address recipient, uint256 amount, uint256 deadline, bytes claimSig)`,
+  `function payerSigValid(${CHEQUE} c, bytes payerSig) view returns (bool)`,
+  "function revokeBook(bytes32 bookId)",
+  "function revokeBookFor(address payer, bytes32 bookId, bytes sig)",
+  `function status(${CHEQUE} c) view returns (uint8 s, bool covered)`,
+  "event Cashed(address indexed from, bytes32 indexed nonce, bytes32 indexed bookId, address recipient, uint256 amount, uint256 refund)",
+  "event BookRevoked(address indexed payer, bytes32 indexed bookId)",
+  "error BadRecipient()",
+  "error BadAmount()",
+  "error BadClaimer()",
+  "error BookIsRevoked()",
+  "error BadClaimSignature()",
+  "error BadRevokeSignature()",
+  "error ClaimExpired()",
+]);
+
+/** Chequebook.Status, in the contract's enum order. */
+export const CHEQUE_STATUS = ["Open", "Cashed", "Revoked", "Cancelled", "Expired", "NotYetValid", "Invalid"] as const;
+export type ChequeStatus = (typeof CHEQUE_STATUS)[number];
+
 /** ABI of contracts/src/Checkout.sol. */
 export const checkoutAbi = parseAbi([
   "function token() view returns (address)",
