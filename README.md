@@ -149,6 +149,14 @@ All settings and relayer limits are listed in [`docs/BUILD-NOTES.md`](docs/BUILD
 | Relayer (pays gas) | [`0xaf2945bD6D90b6d6FA325453D303Ddd3CE62F9e6`](https://explorer-test.qday.info/address/0xaf2945bD6D90b6d6FA325453D303Ddd3CE62F9e6) |
 | tUSD8 | [`0x456569838f1d43009A91ebA4263147Afd7233483`](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483) |
 
+Real transactions from the live site. The relayer sent each one, so the payer and the recipient paid no gas.
+
+| Example | Transaction |
+|---|---|
+| Partial cashing: 0.40 of a 1.00 cheque paid, 0.60 back to the payer | [`0xdbff90a4…b6c0b`](https://explorer-test.qday.info/tx/0xdbff90a4a215bbdd22f09ce3fd8c6a22891230e9322553a0f3fc279c8b8b6c0b) |
+| Full cashing to another address | [`0xc1b17867…dc2db`](https://explorer-test.qday.info/tx/0xc1b17867924a33106ea17f8ef570a0be8eb9fb529d4ad65b69bafb0b80bdc2db) |
+| Book revoked with one gasless signature | [`0x426840fc…1e9c5`](https://explorer-test.qday.info/tx/0x426840fc95292f7bdea1f2864a191a8a90875811d8d322d1f78f3bb50b61e9c5) |
+
 ## Roadmap
 
 - **Sharing:** cheques printed as paper QR codes, and a Telegram bot that writes and cashes them in chat.
