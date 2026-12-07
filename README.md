@@ -144,7 +144,9 @@ All settings and relayer limits are listed in [`docs/BUILD-NOTES.md`](docs/BUILD
 
 | | |
 |---|---|
-| Chequebook | not deployed yet (waiting for faucet funds) |
+| Chequebook | [`0x7660d73A1C1aa16B5C1F740Ae7569FCdd2935e06`](https://explorer-test.qday.info/address/0x7660d73A1C1aa16B5C1F740Ae7569FCdd2935e06) (source verified) |
+| Deploy transaction | [`0xe35308a3…9d12e`](https://explorer-test.qday.info/tx/0xe35308a34cf5fad8fbbc82b7e4dccc73385b6cda7e0439e8506ac2267469d12e) (block 5118526) |
+| Relayer (pays gas) | [`0xaf2945bD6D90b6d6FA325453D303Ddd3CE62F9e6`](https://explorer-test.qday.info/address/0xaf2945bD6D90b6d6FA325453D303Ddd3CE62F9e6) |
 | tUSD8 | [`0x456569838f1d43009A91ebA4263147Afd7233483`](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483) |
 
 ## Roadmap
