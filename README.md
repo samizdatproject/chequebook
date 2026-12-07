@@ -8,7 +8,7 @@ Built for the [QDay Aevum Builder Challenge #1](https://dorahacks.io/hackathon/q
 
 - **App:** https://chequebook.cls9.com
 - **Contract:** see [Deployed on Aevum testnet](#deployed-on-aevum-testnet)
-- **Demo video:** link in the DoraHacks submission
+- **Demo video:** [chequebook-demo.mp4](https://github.com/samizdatproject/chequebook/releases/download/demo-video/chequebook-demo.mp4) (3 min, silent, captioned; recorded on the live site against Aevum testnet)
 
 ## Why
 
