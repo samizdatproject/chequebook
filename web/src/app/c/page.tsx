@@ -14,7 +14,7 @@ import { WalletGate } from "@/components/WalletGate";
 import { useChequeState, useRelayStatus } from "@/lib/cheque-state";
 import type { Network } from "@/lib/env";
 import { explain } from "@/lib/errors";
-import { dateTime, formatAmount, relativeTime } from "@/lib/format";
+import { dateTime, formatAmount, parseAmount, relativeTime } from "@/lib/format";
 import { cashTxOf, rememberCashTx } from "@/lib/mine";
 
 type Phase = "idle" | "signing" | "sending" | "confirming" | "done" | "error";
@@ -157,6 +157,7 @@ function CashPanel({ link, net, shown, onDone }: { link: ChequeLink; net: Networ
   const c = link.cheque;
   const book = net.chequebook!;
   const [recipientText, setRecipientText] = useState("");
+  const [amountText, setAmountText] = useState(() => formatAmount(c.value));
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [hash, setHash] = useState<Hash | null>(null);
@@ -167,14 +168,16 @@ function CashPanel({ link, net, shown, onDone }: { link: ChequeLink; net: Networ
   }, [address, recipientText]);
 
   const recipientOk = isAddress(recipientText.trim(), { strict: false });
+  const parsed = parseAmount(amountText);
+  const amount = parsed !== undefined && parsed <= c.value ? parsed : undefined;
   const busy = phase === "signing" || phase === "sending" || phase === "confirming";
   const gasless = relay.data?.enabled ?? false;
   const isPayee = !bearer && address !== undefined && getAddress(address) === c.claimer;
   const walletOnChain = address !== undefined && chainId === net.chain.id;
 
-  async function claimSignature(recipient: Address, deadline: bigint): Promise<Hex> {
-    if (link.key) return signCashWithKey(link.key, net.chain.id, book, c, recipient, c.value, deadline);
-    return signTypedData(config, { account: address!, ...cashTypedData(net.chain.id, book, c, recipient, c.value, deadline) });
+  async function claimSignature(recipient: Address, amount: bigint, deadline: bigint): Promise<Hex> {
+    if (link.key) return signCashWithKey(link.key, net.chain.id, book, c, recipient, amount, deadline);
+    return signTypedData(config, { account: address!, ...cashTypedData(net.chain.id, book, c, recipient, amount, deadline) });
   }
 
   async function confirm(txHash: Hash, recipient: Address) {
@@ -199,7 +202,7 @@ function CashPanel({ link, net, shown, onDone }: { link: ChequeLink; net: Networ
     try {
       const recipient = getAddress(recipientText.trim());
       const deadline = claimDeadline();
-      const claimSig = await claimSignature(recipient, deadline);
+      const claimSig = await claimSignature(recipient, amount!, deadline);
       setPhase("sending");
       const res = await fetch("/api/cash", {
         method: "POST",
@@ -209,7 +212,7 @@ function CashPanel({ link, net, shown, onDone }: { link: ChequeLink; net: Networ
           cheque: chequeToWire(c),
           payerSig: link.payerSig,
           recipient,
-          amount: c.value.toString(),
+          amount: amount!.toString(),
           deadline: deadline.toString(),
           claimSig,
         }),
@@ -237,13 +240,13 @@ function CashPanel({ link, net, shown, onDone }: { link: ChequeLink; net: Networ
     try {
       const recipient = getAddress(recipientText.trim());
       const deadline = claimDeadline();
-      const claimSig = await claimSignature(recipient, deadline);
+      const claimSig = await claimSignature(recipient, amount!, deadline);
       const { request } = await simulateContract(config, {
         account: address!,
         address: book,
         abi: chequebookAbi,
         functionName: "cash",
-        args: [c, link.payerSig, recipient, c.value, deadline, claimSig],
+        args: [c, link.payerSig, recipient, amount!, deadline, claimSig],
         chainId: net.chain.id,
       });
       setPhase("sending");
@@ -259,7 +262,10 @@ function CashPanel({ link, net, shown, onDone }: { link: ChequeLink; net: Networ
   if (phase === "done" && paidTo) {
     return (
       <div className="notice good" role="status">
-        <strong>Cashed. {formatAmount(c.value)} tUSD8 sent to your address.</strong>
+        <strong>
+          Cashed. {formatAmount(amount!)} tUSD8 sent to your address.
+          {amount! < c.value && <> The other {formatAmount(c.value - amount!)} tUSD8 stayed with the payer.</>}
+        </strong>
         <span>
           To <Addr address={paidTo} explorer={net.hasExplorer} />
         </span>
@@ -273,7 +279,7 @@ function CashPanel({ link, net, shown, onDone }: { link: ChequeLink; net: Networ
   }
 
   const cashButton = (
-    <button type="button" className="btn big block" disabled={!recipientOk || busy || shown !== "Open"} onClick={gasless ? cashGasless : cashSelf}>
+    <button type="button" className="btn big block" disabled={!recipientOk || !amount || busy || shown !== "Open"} onClick={gasless ? cashGasless : cashSelf}>
       {phase === "signing"
         ? bearer
           ? "Signing…"
@@ -282,7 +288,7 @@ function CashPanel({ link, net, shown, onDone }: { link: ChequeLink; net: Networ
           ? "Sending…"
           : phase === "confirming"
             ? "Confirming on chain…"
-            : `Cash ${formatAmount(c.value)} tUSD8`}
+            : `Cash ${amount ? formatAmount(amount) : ""} tUSD8`}
     </button>
   );
 
@@ -322,6 +328,27 @@ function CashPanel({ link, net, shown, onDone }: { link: ChequeLink; net: Networ
                 : bearer
                   ? "Any address works. You don't need a wallet connected or any gas."
                   : "Your own address by default. You sign with your wallet; you don't pay gas."}
+            </span>
+          </div>
+          <div className="field-group">
+            <label className="label" htmlFor="amount">
+              Amount (tUSD8)
+            </label>
+            <input
+              id="amount"
+              className="field"
+              inputMode="decimal"
+              value={amountText}
+              onChange={(e) => setAmountText(e.target.value)}
+              disabled={busy}
+              autoComplete="off"
+            />
+            <span className="hint">
+              {!amount
+                ? `Enter an amount above zero, up to ${formatAmount(c.value)}, with at most 6 decimals.`
+                : amount < c.value
+                  ? `The other ${formatAmount(c.value - amount)} tUSD8 stays with the payer, in the same transaction.`
+                  : "The full value. You can cash less; the rest stays with the payer."}
             </span>
           </div>
           {error && (
