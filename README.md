@@ -10,6 +10,8 @@ Built for the [QDay Aevum Builder Challenge #1](https://dorahacks.io/hackathon/q
 - **Contract:** see [Deployed on Aevum testnet](#deployed-on-aevum-testnet)
 - **Demo video:** [chequebook-demo.mp4](https://github.com/samizdatproject/chequebook/releases/download/demo-video/chequebook-demo.mp4) (3 min, silent, captioned; recorded on the live site against Aevum testnet)
 
+https://github.com/user-attachments/assets/c04b49fc-d273-45c4-997c-45988a93d413
+
 ## Why
 
 Paying someone in stablecoins today means one of three things:
